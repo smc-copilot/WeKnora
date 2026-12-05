@@ -30,6 +30,23 @@ function resolveFrontendCommit(): string {
 
 const FRONTEND_COMMIT = resolveFrontendCommit()
 
+const WEKNORA_BUILD_TARGET = process.env.WEKNORA_BUILD_TARGET || 'main'
+
+function resolveBuildInput(): Record<string, string> {
+  if (WEKNORA_BUILD_TARGET === 'knowledge-embed') {
+    return {
+      'knowledge-embed': resolve(__dirname, 'knowledge-embed.html'),
+    }
+  }
+  if (WEKNORA_BUILD_TARGET !== 'main') {
+    throw new Error(`BUILD_TARGET_INVALID: ${WEKNORA_BUILD_TARGET}`)
+  }
+  return {
+    main: resolve(__dirname, 'index.html'),
+    embed: resolve(__dirname, 'embed.html'),
+  }
+}
+
 /** Dev parity with nginx: serve embed.html for /embed/:channelId (not the main SPA). */
 function embedHtmlDevFallback(): Plugin {
   return {
@@ -96,8 +113,8 @@ export default defineConfig({
   build: {
     modulePreload: {
       resolveDependencies(_filename, deps, { hostId }) {
-        // Embed iframe bootstraps with token exchange only; defer heavy chat chunks.
-        if (hostId?.includes('embed')) {
+        // Agent Chat embed.html only. knowledge-embed.html must keep KB vendors.
+        if (hostId?.includes('embed') && !hostId.includes('knowledge-embed')) {
           return deps.filter((dep) => !(
             dep.includes('vendor-mermaid')
             || dep.includes('vendor-highlight')
@@ -117,10 +134,7 @@ export default defineConfig({
       },
     },
     rollupOptions: {
-      input: {
-        main: resolve(__dirname, 'index.html'),
-        embed: resolve(__dirname, 'embed.html'),
-      },
+      input: resolveBuildInput(),
       output: {
         manualChunks(id) {
           if (!id.includes('node_modules')) return

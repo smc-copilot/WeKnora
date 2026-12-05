@@ -1,4 +1,23 @@
 export default {
+  knowledgeEmbed: {
+    authRequired: {
+      title: '登入 WeKnora',
+      description: '知識庫嵌入頁需要 WeKnora 工作階段。請在同源新分頁完成登入，本頁會自動重新整理。',
+      openLogin: '開啟登入頁',
+      openLoginFallback: '若彈出視窗被攔截，點這裡開啟登入頁',
+      popupBlocked: '登入視窗被瀏覽器攔截。請使用下方連結，或允許本站彈出視窗。',
+      loginFailed: '登入未完成，請在登入分頁重試。',
+    },
+    accessRequired: {
+      title: '沒有可用空間',
+      description: '目前帳號在此部署中沒有有效空間。請聯絡管理員邀請後再登入。',
+    },
+    notFound: {
+      title: '此頁面不可用',
+      description: '知識庫嵌入應用只提供知識庫。智慧體、自動化、工具箱與系統設定仍在完整 WeKnora 應用中。',
+      backToList: '返回知識庫列表',
+    },
+  },
   modelCatalog: {
     "title": "模型目錄",
     "description": "模型目錄決定新增模型時可選的模型清單，以及脈絡視窗、是否支持思考等預設參數。在這裡修改後，所有空間立即生效。",

@@ -7,6 +7,10 @@ ROOT=/data/projects/weknora
 PROJECT=smc-weknora
 COMPOSE=(docker compose -p "$PROJECT" -f docker-compose.yml -f deploy-docs/docker-compose.smc.yml)
 SERVICES=(frontend app docreader postgres redis)
+EMBED_SERVICE=frontend-knowledge-embed
+EMBED_CONTAINER=smc-weknora-frontend-knowledge-embed
+FULL_APP_CONTAINER=smc-weknora-frontend
+EMBED_COMPOSE=(docker compose -p "$PROJECT" -f docker-compose.yml -f deploy-docs/docker-compose.smc.yml --profile knowledge-embed)
 
 cd "$ROOT"
 
@@ -36,9 +40,20 @@ usage() {
   build                  从源码重建 app/frontend/docreader
   backup                 备份数据库 + 文件 + 配置
 
+Knowledge Embed (8089, profile knowledge-embed; 不改 8088)
+  embed-up               仅启动 frontend-knowledge-embed
+  embed-stop             仅停止 frontend-knowledge-embed
+  embed-restart          仅重启 frontend-knowledge-embed
+  embed-recreate         按当前镜像重建 8089（不重建 8088）
+  embed-logs [行数]      8089 日志
+  embed-health           8089 探活（并核对 8088 仍存在）
+  embed-build            构建 Knowledge Embed 镜像
+  embed-rollback         停止 8089；可选 WEKNORA_KB_EMBED_ROLLBACK_IMAGE 回滚镜像
+
 示例
   sudo wk.sh logs docreader 100
   sudo wk.sh recreate app
+  sudo wk.sh embed-up
 EOF
 }
 
@@ -116,6 +131,130 @@ case "$cmd" in
   build)  "${COMPOSE[@]}" build app frontend docreader ;;
 
   backup) exec "$ROOT/deploy-docs/backup.sh" ;;
+
+  embed-up|embed-stop|embed-restart|embed-recreate|embed-logs|embed-health|embed-build|embed-rollback)
+    embed_port() {
+      grep -E '^WEKNORA_KB_EMBED_PORT=' .env 2>/dev/null | cut -d= -f2- || true
+    }
+    embed_bind() {
+      b=$(grep -E '^WEKNORA_KB_EMBED_BIND=' .env 2>/dev/null | cut -d= -f2- || true)
+      if [ -z "$b" ]; then
+        b=$(grep -E '^WEKNORA_WEB_BIND=' .env 2>/dev/null | cut -d= -f2- || true)
+      fi
+      printf '%s' "${b:-127.0.0.1}"
+    }
+    snapshot_full_app() {
+      docker inspect -f '{{.Id}} {{.Image}} {{json .HostConfig.PortBindings}} {{.State.Status}}' "$FULL_APP_CONTAINER" 2>/dev/null || echo missing
+    }
+    snapshot_volumes() {
+      docker volume ls -q | grep -E '^smc-weknora-' | sort
+    }
+    assert_full_app_unchanged() {
+      before="$1"
+      after=$(snapshot_full_app)
+      if [ "$before" != "$after" ]; then
+        echo "FULL_APP_CHANGED_UNEXPECTEDLY" >&2
+        echo "T0: $before" >&2
+        echo "T1: $after" >&2
+        return 1
+      fi
+      return 0
+    }
+    backend_healthy() {
+      docker exec smc-weknora-app curl -sf http://localhost:8080/health >/dev/null 2>&1
+    }
+    case "$cmd" in
+      embed-build)
+        sha=$(git -c safe.directory="$ROOT" -C "$ROOT" rev-parse --short HEAD)
+        ver=$(tr -d '[:space:]' < "$ROOT/VERSION")
+        export VITE_FRONTEND_COMMIT="$sha"
+        export WEKNORA_KB_EMBED_IMAGE_TAG="${ver}-embed-v1.0-${sha}"
+        "${EMBED_COMPOSE[@]}" build "$EMBED_SERVICE"
+        ;;
+      embed-up)
+        t0=$(snapshot_full_app)
+        t0vol=$(snapshot_volumes)
+        if ! backend_healthy; then
+          echo "BACKEND_NOT_HEALTHY" >&2
+          exit 1
+        fi
+        port=$(embed_port); port="${port:-8089}"
+        bind=$(embed_bind)
+        if command -v ss >/dev/null 2>&1; then
+          if ss -lnt | grep -qE ":${port}\\b" && ! docker inspect -f '{{.State.Running}}' "$EMBED_CONTAINER" 2>/dev/null | grep -q true; then
+            echo "EMBED_PORT_IN_USE: ${bind}:${port}" >&2
+            exit 1
+          fi
+        fi
+        "${EMBED_COMPOSE[@]}" up -d --no-build --no-deps "$EMBED_SERVICE"
+        assert_full_app_unchanged "$t0" || exit 1
+        if [ "$t0vol" != "$(snapshot_volumes)" ]; then
+          echo "FULL_APP_CHANGED_UNEXPECTEDLY: volumes changed" >&2
+          exit 1
+        fi
+        ;;
+      embed-stop)
+        t0=$(snapshot_full_app)
+        docker stop "$EMBED_CONTAINER" >/dev/null
+        assert_full_app_unchanged "$t0" || exit 1
+        ;;
+      embed-restart)
+        t0=$(snapshot_full_app)
+        docker restart "$EMBED_CONTAINER" >/dev/null
+        assert_full_app_unchanged "$t0" || exit 1
+        ;;
+      embed-recreate)
+        t0=$(snapshot_full_app)
+        "${EMBED_COMPOSE[@]}" up -d --no-build --force-recreate --no-deps "$EMBED_SERVICE"
+        assert_full_app_unchanged "$t0" || exit 1
+        ;;
+      embed-logs)
+        n="${1:-200}"
+        docker logs --tail="$n" "$EMBED_CONTAINER"
+        ;;
+      embed-health)
+        printf '  %-28s ' "$FULL_APP_CONTAINER"
+        docker inspect -f '{{.State.Status}}{{if .State.Health}}/{{.State.Health.Status}}{{end}}' "$FULL_APP_CONTAINER" 2>/dev/null || echo missing
+        printf '  %-28s ' "$EMBED_CONTAINER"
+        docker inspect -f '{{.State.Status}}{{if .State.Health}}/{{.State.Health.Status}}{{end}}' "$EMBED_CONTAINER" 2>/dev/null || echo missing
+        bind=$(embed_bind)
+        port=$(embed_port); port="${port:-8089}"
+        printf '  %-28s ' "embed $bind:$port"
+        curl -s -o /dev/null -w '%{http_code}\n' "http://$bind:$port/" || echo FAIL
+        printf '  %-28s ' "embed CSP"
+        curl -sI "http://$bind:$port/" | grep -i content-security-policy || echo missing
+        ;;
+      embed-rollback)
+        t0=$(snapshot_full_app)
+        t0vol=$(snapshot_volumes)
+        mkdir -p /tmp/weknora-knowledge-embed-rollback
+        docker inspect "$EMBED_CONTAINER" > /tmp/weknora-knowledge-embed-rollback/container.json 2>/dev/null || true
+        docker logs --tail=200 "$EMBED_CONTAINER" > /tmp/weknora-knowledge-embed-rollback/container.log 2>/dev/null || true
+        printf '%s\n' "$t0" > /tmp/weknora-knowledge-embed-rollback/full-app-t0.txt
+        printf '%s\n' "$t0vol" > /tmp/weknora-knowledge-embed-rollback/volumes-t0.txt
+        if ! docker stop "$EMBED_CONTAINER" >/dev/null 2>&1; then
+          echo "EMBED_ROLLBACK_FAILED" >&2
+          echo "recovery materials: /tmp/weknora-knowledge-embed-rollback" >&2
+          assert_full_app_unchanged "$t0" || true
+          exit 1
+        fi
+        if [ -n "${WEKNORA_KB_EMBED_ROLLBACK_IMAGE:-}" ]; then
+          export WEKNORA_KB_EMBED_IMAGE_TAG="$WEKNORA_KB_EMBED_ROLLBACK_IMAGE"
+          if ! "${EMBED_COMPOSE[@]}" up -d --no-build --force-recreate --no-deps "$EMBED_SERVICE"; then
+            echo "EMBED_ROLLBACK_FAILED" >&2
+            echo "recovery materials: /tmp/weknora-knowledge-embed-rollback" >&2
+            assert_full_app_unchanged "$t0" || true
+            exit 1
+          fi
+        fi
+        assert_full_app_unchanged "$t0" || exit 1
+        if [ "$t0vol" != "$(snapshot_volumes)" ]; then
+          echo "FULL_APP_CHANGED_UNEXPECTEDLY: volumes changed" >&2
+          exit 1
+        fi
+        ;;
+    esac
+    ;;
 
   *) echo "未知命令: $cmd" >&2; usage; exit 2 ;;
 esac

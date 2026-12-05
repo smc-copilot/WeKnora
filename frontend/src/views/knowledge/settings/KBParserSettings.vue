@@ -56,7 +56,7 @@
               {{ $t('kbSettings.parser.xlsxFirstRowAsHeader') }}
             </t-checkbox>
             <div v-if="!hasAvailableEngine(group.extensions)" class="no-engine-warning">
-              <a class="go-settings" @click.prevent="goToParserSettings">{{ $t('kbSettings.parser.goConfig') }}</a>
+              <a v-if="!knowledgeEmbedHidden" class="go-settings" @click.prevent="goToParserSettings">{{ $t('kbSettings.parser.goConfig') }}</a>
             </div>
           </div>
         </div>
@@ -72,6 +72,9 @@ import { type ParserEngineInfo } from '@/api/system'
 import { useEditorResourcesStore } from '@/stores/editorResources'
 import { useUIStore } from '@/stores/ui'
 import { storeToRefs } from 'pinia'
+import { isKnowledgeEmbedApp } from '@/utils/knowledgeEmbedMode'
+
+const knowledgeEmbedHidden = isKnowledgeEmbedApp()
 
 const { t } = useI18n()
 const editorResources = useEditorResourcesStore()

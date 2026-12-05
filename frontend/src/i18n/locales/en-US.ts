@@ -1,4 +1,23 @@
 export default {
+  knowledgeEmbed: {
+    authRequired: {
+      title: 'Sign in to WeKnora',
+      description: 'This knowledge base view needs a WeKnora session. Open a same-origin login tab, then this page will refresh automatically.',
+      openLogin: 'Open login',
+      openLoginFallback: 'If the window was blocked, open login here',
+      popupBlocked: 'The login window was blocked. Use the link below or allow pop-ups for this site.',
+      loginFailed: 'Sign-in did not complete. Try again from the login tab.',
+    },
+    accessRequired: {
+      title: 'No workspace available',
+      description: 'Your WeKnora account has no workspace in this deployment. Ask an administrator for an invitation, then sign in again.',
+    },
+    notFound: {
+      title: 'Page not available here',
+      description: 'This Knowledge Embed app only provides knowledge bases. Agent Chat, Automation, Toolbox, and Settings stay in the full WeKnora app.',
+      backToList: 'Back to knowledge bases',
+    },
+  },
   modelCatalog: {
     "title": "Model catalog",
     "description": "The model catalog defines which models are offered when adding a model, along with defaults such as context window and reasoning support. Changes here apply to all workspaces immediately.",

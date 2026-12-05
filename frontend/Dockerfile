@@ -49,7 +49,33 @@ ENV VITE_FRONTEND_COMMIT=${VITE_FRONTEND_COMMIT}
 RUN npm run build
 
 # ---------------------------------------------------------------------------
-# Stage 2: nginx runtime
+# Knowledge Embed builder: independent Vite target, same dependency layer.
+# ---------------------------------------------------------------------------
+FROM builder AS knowledge-embed-builder
+ARG WEKNORA_BUILD_TARGET=knowledge-embed
+ENV WEKNORA_BUILD_TARGET=knowledge-embed
+RUN rm -rf dist && npm run build
+
+# ---------------------------------------------------------------------------
+# Knowledge Embed nginx runtime (compose profile knowledge-embed)
+# ---------------------------------------------------------------------------
+FROM nginx:1.30.3-alpine@sha256:0d3b80406a13a767339fbe2f41406d6c7da727ab89cf8fae399e81f780f814d1 AS knowledge-embed
+
+COPY --from=knowledge-embed-builder /frontend/dist /usr/share/nginx/html
+
+COPY nginx-knowledge-embed.conf /etc/nginx/templates/default.conf.template
+COPY nginx-api-proxy.conf /etc/nginx/api-proxy.conf
+COPY nginx-http.conf /etc/nginx/conf.d/00-weknora-http.conf
+
+COPY docker-entrypoint-knowledge-embed.sh /docker-entrypoint.sh
+RUN chmod +x /docker-entrypoint.sh
+
+ENV MAX_FILE_SIZE_MB=50
+EXPOSE 80
+ENTRYPOINT ["/docker-entrypoint.sh"]
+
+# ---------------------------------------------------------------------------
+# Stage 2: nginx runtime (default / full app — MUST remain the last stage)
 # ---------------------------------------------------------------------------
 # Base image pinned by digest for reproducibility. Do NOT switch back to the
 # floating `nginx:stable-alpine` tag: it drifts with every stable release and a

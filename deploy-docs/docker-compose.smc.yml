@@ -18,6 +18,12 @@ services:
         max-size: "20m"
         max-file: "5"
 
+  frontend-knowledge-embed:
+    container_name: smc-weknora-frontend-knowledge-embed
+    ports: !override
+      - "${WEKNORA_KB_EMBED_BIND:-192.168.102.104}:${WEKNORA_KB_EMBED_PORT:-8089}:80"
+    logging: *default-logging
+
   app:
     container_name: smc-weknora-app
     # API is reached through the frontend proxy (/api/); no host publish.

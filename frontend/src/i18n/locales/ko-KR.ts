@@ -1,4 +1,23 @@
 export default {
+  knowledgeEmbed: {
+    authRequired: {
+      title: 'WeKnora에 로그인',
+      description: '지식 베이스 임베드 화면에는 WeKnora 세션이 필요합니다. 동일 출처의 새 탭에서 로그인한 뒤 이 페이지가 자동으로 새로 고침됩니다.',
+      openLogin: '로그인 열기',
+      openLoginFallback: '팝업이 차단되면 여기에서 로그인을 여세요',
+      popupBlocked: '로그인 창이 차단되었습니다. 아래 링크를 사용하거나 팝업을 허용하세요.',
+      loginFailed: '로그인이 완료되지 않았습니다. 로그인 탭에서 다시 시도하세요.',
+    },
+    accessRequired: {
+      title: '사용 가능한 워크스페이스가 없습니다',
+      description: '이 배포에서 계정에 유효한 워크스페이스가 없습니다. 관리자에게 초대를 요청한 뒤 다시 로그인하세요.',
+    },
+    notFound: {
+      title: '이 페이지는 사용할 수 없습니다',
+      description: '지식 임베드 앱은 지식 베이스만 제공합니다. Agent Chat, Automation, Toolbox, 설정은 전체 WeKnora 앱에 있습니다.',
+      backToList: '지식 베이스 목록으로',
+    },
+  },
   modelCatalog: {
     "title": "모델 카탈로그",
     "description": "모델 카탈로그는 모델 추가 시 선택할 수 있는 모델 목록과 컨텍스트 창, 추론 지원 여부 같은 기본값을 정의합니다. 여기서 변경하면 모든 워크스페이스에 즉시 적용됩니다.",

@@ -33,6 +33,45 @@ services:
       - WeKnora-network
     restart: unless-stopped
 
+  frontend-knowledge-embed:
+    profiles:
+      - knowledge-embed
+    image: smc-weknora-knowledge-embed:${WEKNORA_KB_EMBED_IMAGE_TAG:-latest}
+    build:
+      context: ./frontend
+      target: knowledge-embed
+      args:
+        VITE_FRONTEND_COMMIT: ${VITE_FRONTEND_COMMIT:-unknown}
+        NPM_REGISTRY: ${NPM_REGISTRY:-}
+        NODE_MAX_OLD_SPACE_SIZE: ${NODE_MAX_OLD_SPACE_SIZE:-4096}
+        WEKNORA_BUILD_TARGET: knowledge-embed
+    container_name: WeKnora-frontend-knowledge-embed
+    ports:
+      - "${WEKNORA_KB_EMBED_PORT:-8089}:80"
+    environment:
+      - MAX_FILE_SIZE_MB=${MAX_FILE_SIZE_MB:-50}
+      - DEFAULT_LOCALE=${DEFAULT_LOCALE:-}
+      - APP_HOST=${APP_HOST:-app}
+      - APP_PORT=${APP_BACKEND_PORT:-8080}
+      - APP_SCHEME=${APP_SCHEME:-http}
+      - WEKNORA_KB_EMBED_ALLOWED_ORIGINS=${WEKNORA_KB_EMBED_ALLOWED_ORIGINS:-}
+      - WEKNORA_KB_EMBED_APP_HOST=${WEKNORA_KB_EMBED_APP_HOST:-}
+      - WEKNORA_KB_EMBED_APP_PORT=${WEKNORA_KB_EMBED_APP_PORT:-}
+      - WEKNORA_KB_EMBED_APP_SCHEME=${WEKNORA_KB_EMBED_APP_SCHEME:-}
+      - WEKNORA_KB_EMBED_MAX_FILE_SIZE_MB=${WEKNORA_KB_EMBED_MAX_FILE_SIZE_MB:-}
+    depends_on:
+      app:
+        condition: service_healthy
+    networks:
+      - WeKnora-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ | grep -q knowledge-embed && wget -qO- http://$$APP_HOST:$$APP_PORT/health >/dev/null"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
   app:
     image: wechatopenai/weknora-app:${WEKNORA_VERSION:-latest}
     build:

@@ -1,4 +1,23 @@
 export default {
+  knowledgeEmbed: {
+    authRequired: {
+      title: '登录 WeKnora',
+      description: '知识库嵌入页需要 WeKnora 会话。请在同源新标签页完成登录，本页会自动刷新。',
+      openLogin: '打开登录页',
+      openLoginFallback: '若弹窗被拦截，点这里打开登录页',
+      popupBlocked: '登录窗口被浏览器拦截。请使用下方链接，或允许本站弹窗。',
+      loginFailed: '登录未完成，请在登录标签页重试。',
+    },
+    accessRequired: {
+      title: '没有可用空间',
+      description: '当前账号在此部署中没有有效空间。请联系管理员邀请后再登录。',
+    },
+    notFound: {
+      title: '此页面不可用',
+      description: '知识库嵌入应用只提供知识库。智能体、自动化、工具箱和系统设置仍在完整 WeKnora 应用中。',
+      backToList: '返回知识库列表',
+    },
+  },
   modelCatalog: {
     "title": "模型目录",
     "description": "模型目录决定添加模型时可选的模型列表，以及上下文窗口、是否支持思考等默认参数。在这里修改后，所有空间立即生效。",

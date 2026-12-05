@@ -55,6 +55,7 @@
           </t-select>
           <p class="option-hint">{{ $t('kbSettings.vectorStore.immutableHint') }}</p>
           <a
+            v-if="!knowledgeEmbedHidden"
             href="javascript:void(0)"
             class="go-settings"
             @click.prevent="goToVectorStoreSettings"
@@ -96,9 +97,12 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useUIStore } from '@/stores/ui'
+import { isKnowledgeEmbedApp } from '@/utils/knowledgeEmbedMode'
 import { listVectorStores, type VectorStoreEntity } from '@/api/vector-store'
 import type { VectorStoreSource, VectorStoreStatus } from '@/api/knowledge-base'
 import VectorStoreBadge from '@/components/VectorStoreBadge.vue'
+
+const knowledgeEmbedHidden = isKnowledgeEmbedApp()
 
 const props = defineProps<{
   mode: 'create' | 'edit'

@@ -1,4 +1,23 @@
 export default {
+  knowledgeEmbed: {
+    authRequired: {
+      title: 'WeKnora にログイン',
+      description: 'このナレッジ埋め込み画面には WeKnora セッションが必要です。同一オリジンの新しいタブでログインすると、このページが自動更新されます。',
+      openLogin: 'ログインを開く',
+      openLoginFallback: 'ポップアップがブロックされた場合はこちら',
+      popupBlocked: 'ログインウィンドウがブロックされました。下のリンクを使うか、ポップアップを許可してください。',
+      loginFailed: 'ログインが完了しませんでした。ログインタブから再試行してください。',
+    },
+    accessRequired: {
+      title: '利用可能なワークスペースがありません',
+      description: 'このデプロイメントではアカウントに有効なワークスペースがありません。管理者に招待を依頼してから再ログインしてください。',
+    },
+    notFound: {
+      title: 'このページは利用できません',
+      description: 'ナレッジ埋め込みアプリはナレッジベースのみを提供します。Agent Chat、Automation、Toolbox、設定はフルアプリ側にあります。',
+      backToList: 'ナレッジベース一覧へ',
+    },
+  },
   modelCatalog: {
     "title": "モデルカタログ",
     "description": "モデルカタログは、モデル追加時に選べるモデル一覧と、コンテキスト長や思考対応などの既定値を定義します。ここでの変更はすべてのワークスペースに即時反映されます。",

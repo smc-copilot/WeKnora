@@ -26,7 +26,7 @@
             <span>{{ $t('kbSettings.storage.migrateHint') }}</span>
           </p>
           <p v-else-if="selected" class="option-hint">{{ selected.config.endpoint || selected.config.bucket_name || selected.config.path_prefix || $t('kbSettings.storage.localStorage') }}</p>
-          <a href="javascript:void(0)" class="go-settings" @click.prevent="goToSettings">{{ $t('kbSettings.storage.manageInstances') }}</a>
+          <a v-if="!knowledgeEmbedHidden" href="javascript:void(0)" class="go-settings" @click.prevent="goToSettings">{{ $t('kbSettings.storage.manageInstances') }}</a>
         </div>
       </div>
     </div>
@@ -37,6 +37,9 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { listStorageBackends, type StorageBackend } from '@/api/storage-backend'
 import { useUIStore } from '@/stores/ui'
+import { isKnowledgeEmbedApp } from '@/utils/knowledgeEmbedMode'
+
+const knowledgeEmbedHidden = isKnowledgeEmbedApp()
 
 const props = defineProps<{ storageBackendId?: string; storageProvider?: string; hasFiles?: boolean }>()
 const emit = defineEmits<{

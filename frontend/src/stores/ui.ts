@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { clampSidebarWidth, SIDEBAR_COLLAPSED_WIDTH, SIDEBAR_COLLAPSE_THRESHOLD } from '../utils/sidebarWidth'
+import { isKnowledgeEmbedApp } from '../utils/knowledgeEmbedMode'
 
 export const useUIStore = defineStore('ui', {
   state: () => ({
@@ -35,6 +36,7 @@ export const useUIStore = defineStore('ui', {
 
   actions: {
     openSettings(section?: string, subSection?: string) {
+      if (isKnowledgeEmbedApp()) return
       this.settingsInitialSection = section || null
       this.settingsInitialSubSection = subSection || null
       this.showSettingsModal = true

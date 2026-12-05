@@ -7,12 +7,14 @@ on:
       - "frontend/**"
       - "scripts/build_frontend_dist.sh"
       - "scripts/test_embed_nginx.py"
+      - "scripts/test_knowledge_embed_nginx.py"
       - ".github/workflows/frontend.yml"
   pull_request:
     paths:
       - "frontend/**"
       - "scripts/build_frontend_dist.sh"
       - "scripts/test_embed_nginx.py"
+      - "scripts/test_knowledge_embed_nginx.py"
       - ".github/workflows/frontend.yml"
   workflow_dispatch:
 
@@ -56,6 +58,11 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Build Knowledge Embed
+        run: npm run build:knowledge-embed
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+
   docker-image:
     name: Docker multi-stage image
     runs-on: ubuntu-latest
@@ -73,3 +80,6 @@ jobs:
 
       - name: Test embed and MCP proxy routes
         run: python3 scripts/test_embed_nginx.py weknora-ui:ci
+
+      - name: Test Knowledge Embed nginx routes
+        run: python3 scripts/test_knowledge_embed_nginx.py weknora-ui:ci
