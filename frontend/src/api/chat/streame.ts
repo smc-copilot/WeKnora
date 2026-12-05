@@ -66,10 +66,6 @@ export function useStream() {
   let controller = new AbortController()
   let streamGeneration = 0
 
-  // 流式渲染缓冲
-  let buffer: string[] = []
-  let renderTimer: number | null = null
-
   // 启动流式请求
   const startStream = async (params: { session_id: any; query: any; knowledge_base_ids?: string[]; knowledge_ids?: string[]; tag_ids?: string[]; agent_enabled?: boolean; agent_id?: string; agent_source_tenant_id?: string | number; web_search_enabled?: boolean; local_browser_enabled?: boolean; summary_model_id?: string; reasoning_effort?: string; mcp_service_ids?: string[]; skill_names?: string[]; mentioned_items?: Array<{id: string; name: string; type: string; kb_type?: string; kb_id?: string; kb_name?: string; service_id?: string; skill_name?: string}>; images?: Array<{data: string}>; attachment_uploads?: Array<{data: string; file_name: string; file_size: number}>; attachment_ids?: string[]; suggestion_attribution?: { suggestion_set_id: string; question_id: string }; question_origin?: { knowledge_base_id: string; knowledge_id?: string }; page_context?: PageContextPayload; assistant_access?: AssistantAccessLevel; method: string; url: string; resume_pending_id?: string; embed_token?: string; embed_session_sig?: string; embed_visitor_id?: string }) => {
     const myGeneration = ++streamGeneration
@@ -242,7 +238,9 @@ export function useStream() {
           "X-Request-ID": requestID,
           ...(!embedToken && tenantIdHeader ? { "X-Tenant-ID": tenantIdHeader } : {}),
           ...(params.embed_session_sig ? { "X-Embed-Session": params.embed_session_sig } : {}),
-          ...(params.embed_visitor_id ? { "X-Embed-Visitor": params.embed_visitor_id } : {}),
+          ...(params.embed_visitor_id && /^[ -~]+$/.test(params.embed_visitor_id.trim())
+            ? { "X-Embed-Visitor": params.embed_visitor_id.trim() }
+            : {}),
         },
         body:
           streamMethod == "POST"
@@ -255,6 +253,12 @@ export function useStream() {
           // 401 is recoverable (refresh + replay); everything else is not.
           if (res.status === 401) throw new StreamAuthError(res.status);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          // A reopened turn already knows its persisted message ID. Arm
+          // recovery before the first replay event can be interrupted.
+          if (params.method === 'GET' && params.url === '/api/v1/sessions/continue-stream') {
+            receivedAssistantId = String(params.query || '');
+            armIdle();
+          }
           console.log(`[TTFB] response:headers request_id=${requestID} elapsed_ms=${(performance.now() - sentAt).toFixed(1)}`);
           if (myGeneration === streamGeneration) isLoading.value = false;
         },
@@ -276,7 +280,6 @@ export function useStream() {
             firstAnswerLogged = true;
             console.log(`[TTFB] response:first_answer request_id=${requestID} elapsed_ms=${(performance.now() - sentAt).toFixed(1)}`);
           }
-          buffer.push(parsed); // 数据存入缓冲
           // 执行自定义处理
           if (chunkHandler) {
             chunkHandler(parsed);
@@ -335,8 +338,10 @@ export function useStream() {
             streamAbort.signal.addEventListener('abort', done, { once: true });
           });
           if (myGeneration !== streamGeneration || streamAbort.signal.aborted) return;
-          streamMethod = 'GET';
-          url = `${apiUrl}/api/v1/sessions/continue-stream/${encodeURIComponent(params.session_id)}?message_id=${encodeURIComponent(receivedAssistantId)}`;
+          if (streamMethod !== 'GET') {
+            streamMethod = 'GET';
+            url = `${apiUrl}/api/v1/sessions/continue-stream/${encodeURIComponent(params.session_id)}?message_id=${encodeURIComponent(receivedAssistantId)}`;
+          }
         }
       }
     } catch (err) {
