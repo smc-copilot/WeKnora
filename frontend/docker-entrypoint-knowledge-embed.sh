@@ -70,7 +70,9 @@ window.__RUNTIME_CONFIG__ = {
 };
 EOF
 
-export MAX_FILE_SIZE=${FILE_MB}M
+# Match the full-app entrypoint: leave 1M for multipart overhead so a
+# file that is exactly FILE_MB is not rejected with 413.
+export MAX_FILE_SIZE=$((FILE_MB + 1))M
 export APP_HOST=${WEKNORA_KB_EMBED_APP_HOST:-${APP_HOST:-app}}
 export APP_PORT=${WEKNORA_KB_EMBED_APP_PORT:-${APP_PORT:-8080}}
 export APP_SCHEME=${WEKNORA_KB_EMBED_APP_SCHEME:-${APP_SCHEME:-http}}

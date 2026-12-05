@@ -5,7 +5,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../../..')
-const BASE = 'd9436aa9cbd0e1a8d03a6b682445bde7acfaad6f'
+const BASE = 'bacf6bb84cb837f48e9bb953a1dcee9c1064fe4c'
 
 const FORBIDDEN = [
   'frontend/src/main.ts',

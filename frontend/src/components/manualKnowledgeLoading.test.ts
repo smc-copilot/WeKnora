@@ -22,7 +22,9 @@ function setup(t: TestContext, api: Record<string, unknown> = {}, ensure = async
   const f = fixture(t)
   pinia.setActivePinia(pinia.createPinia())
   const { useUIStore } = f.evaluate(readFileSync(new URL('../stores/ui.ts', import.meta.url), 'utf8'), {
-    pinia, '../utils/sidebarWidth': sidebarWidth,
+    pinia,
+    '../utils/sidebarWidth': sidebarWidth,
+    '../utils/knowledgeEmbedMode': { isKnowledgeEmbedApp: () => false },
   })
   const ui = useUIStore()
   const messages: string[] = []

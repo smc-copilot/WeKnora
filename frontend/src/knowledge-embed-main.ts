@@ -7,9 +7,9 @@ import 'tdesign-vue-next/dist/tdesign.css'
 import '@/assets/theme/theme.css'
 import '@/assets/theme/tdesign-overrides.less'
 import '@/assets/dropdown-menu.less'
-import '@/components/css/chat-hljs-dark.less'
+import '@/components/css/chat-hljs-theme.less'
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
-import i18n from './i18n'
+import i18n, { initI18n } from './i18n'
 import { initTheme } from '@/composables/useTheme'
 import { initFont } from '@/composables/useFont'
 import { installTDesignIconOfflineGuard } from '@/utils/tdesign-icon-offline'
@@ -32,6 +32,12 @@ async function bootstrap() {
   app.use(TDesign)
   const pinia = createPinia()
   app.use(pinia)
+
+  try {
+    await initI18n()
+  } catch (err) {
+    console.error('[WeKnora Knowledge Embed] Failed to load initial locale bundle:', err)
+  }
 
   const authStore = useAuthStore()
   if (localStorage.getItem('weknora_token')) {

@@ -43,9 +43,9 @@
         </div>
       </t-option>
       
-      <!-- 添加模型选项（在底部） -->
+      <!-- 添加模型选项（在底部）。Knowledge Embed 不挂载系统设置，隐藏跳出白名单的入口。 -->
       <t-option
-        v-if="!disabled"
+        v-if="!disabled && !knowledgeEmbedHidden"
         value="__add_model__"
         class="add-model-option"
       >
@@ -66,6 +66,7 @@ import { MessagePlugin } from 'tdesign-vue-next'
 import { useI18n } from 'vue-i18n'
 import { filterModelsByType } from './modelSelectorFilter'
 import { isDefaultModelForType } from '@/utils/modelDefaults'
+import { isKnowledgeEmbedApp } from '@/utils/knowledgeEmbedMode'
 import {
   formatContextWindow,
   isDefaultContextWindow,
@@ -100,6 +101,7 @@ const models = ref<ModelConfig[]>([])
 const loading = ref(false)
 const { t } = useI18n()
 const chatResources = useChatResourcesStore()
+const knowledgeEmbedHidden = isKnowledgeEmbedApp()
 
 const placeholderText = computed(() => {
   return props.placeholder || t('model.selectModelPlaceholder')
