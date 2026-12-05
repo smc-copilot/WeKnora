@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "frontend/**"
+      - "docs/swagger.json"
       - "scripts/build_frontend_dist.sh"
       - "scripts/test_embed_nginx.py"
       - "scripts/test_knowledge_embed_nginx.py"
@@ -12,6 +13,7 @@ on:
   pull_request:
     paths:
       - "frontend/**"
+      - "docs/swagger.json"
       - "scripts/build_frontend_dist.sh"
       - "scripts/test_embed_nginx.py"
       - "scripts/test_knowledge_embed_nginx.py"
